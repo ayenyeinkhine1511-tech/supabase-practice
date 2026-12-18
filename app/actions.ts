@@ -91,3 +91,47 @@ export async function saveNote(formData: FormData) {
     revalidatePath("/private");
     redirect(`/private?message=${encodeURIComponent(message)}`);
 }
+
+// みんなの共有メモの保存：1行だけのメモを上書きする
+export async function saveSharedMemo(formData: FormData) {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getClaims();
+    if (!data) {
+        redirect("/login?next=/private/group");
+    }
+
+    const { error } = await supabase.from("shared_memo").upsert({
+        id: 1,
+        content: String(formData.get("content") ?? ""),
+        updated_by_email: String(data.claims.email ?? ""),
+        updated_at: new Date().toISOString(),
+    });
+
+    const message = error ? `保存できませんでした：${error.message}` : "共有メモを保存しました";
+    revalidatePath("/private/group");
+    redirect(`/private/group?message=${encodeURIComponent(message)}`);
+}
+
+// メッセージボードへの投稿：だれが書いたかはログイン情報から入れる
+export async function postMessage(formData: FormData) {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getClaims();
+    if (!data) {
+        redirect("/login?next=/private/group");
+    }
+
+    const content = String(formData.get("content") ?? "").trim();
+    if (!content) {
+        redirect(`/private/group?message=${encodeURIComponent("メッセージを入力してください")}`);
+    }
+
+    const { error } = await supabase.from("messages").insert({
+        user_id: data.claims.sub,
+        email: String(data.claims.email ?? ""),
+        content,
+    });
+
+    const message = error ? `投稿できませんでした：${error.message}` : "投稿しました";
+    revalidatePath("/private/group");
+    redirect(`/private/group?message=${encodeURIComponent(message)}`);
+}

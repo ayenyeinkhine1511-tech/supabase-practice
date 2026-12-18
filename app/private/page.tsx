@@ -53,6 +53,9 @@ export default async function PrivatePage({
             <form action={signOut} className="mt-4">
                 <button className="cursor-pointer text-blue-500 underline">ログアウト</button>
             </form>
+            <Link href="/private/group" className="mt-4 block text-blue-500 underline">
+                みんなのページ（共有メモ・メッセージボード）
+            </Link>
             <Link href="/" className="mt-4 inline-block text-blue-500 underline">
                 トップに戻る
             </Link>
